@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ForestEC - Inventario Forestal Ecuador</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" >
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #14b8a6;
+      --secondary: #f59e0b;
+      --accent: #8b5cf6;
+      --bg: #f0fdf4;
+      --bg-card: #ffffff;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --border: #d1d5db;
+      --success: #22c55e;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 4px 20px rgba(0,0,0,0.08);
+      --radius: 16px;
+    }
+    .dark {
+      --primary: #14b8a6;
+      --primary-dark: #0d9488;
+      --primary-light: #2dd4bf;
+      --bg: #0f1a14;
+      --bg-card: #1a2e23;
+      --text: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border: #334155;
+      --shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .app-container {
+      max-width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 15px rgba(13,148,136,0.3);
+    }
+    .header-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo i { font-size: 28px; }
+    .logo h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .logo span {
+      font-size: 11px;
+      opacity: 0.9;
+      display: block;
+      font-weight: 300;
+    }
+    .user-badge {
+      background: rgba(255,255,255,0.2);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .user-badge:hover { background: rgba(255,255,255,0.3); }
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      flex: 1;
+      min-width: 80px;
+      padding: 14px 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-tab i { font-size: 18px; }
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: linear-gradient(to top, rgba(13,148,136,0.1), transparent);
+    }
+    .main-content {
+      flex: 1;
+      padding: 16px;
+      padding-bottom: 100px;
+    }
+    .section { display: none; animation: fadeIn 0.3s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--primary);
+    }
+    .card-title i { font-size: 20px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      transition: all 0.3s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(13,148,136,0.15);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 24px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+      width: 100%;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(13,148,136,0.4); }
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--border);
+    }
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-danger { background: var(--error); color: white; }
+    .btn-sm { padding: 10px 16px; font-size: 13px; }
+    .btn-group { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-group .btn { flex: 1; }
+    .gps-display {
+      background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+      color: white;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .gps-display .coords {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .gps-display .coord-item {
+      background: rgba(255,255,255,0.15);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .gps-display .coord-label {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-bottom: 2px;
+    }
+    .gps-display .coord-value { font-size: 13px; font-weight: 600; }
+    .gps-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .gps-status .pulse {
+      width: 10px;
+      height: 10px;
+      background: #22c55e;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.2); }
+    }
+    .site-selector {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .site-chip {
+      padding: 8px 16px;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .site-chip.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .site-chip .delete {
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.2);
+      border-radius: 50%;
+      font-size: 10px;
+    }
+    .tree-list { max-height: 300px; overflow-y: auto; }
+    .tree-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      background: var(--bg);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border-left: 4px solid var(--primary);
+    }
+    .tree-item .info { flex: 1; }
+    .tree-item .species { font-weight: 600; font-size: 14px; }
+    .tree-item .meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .tree-item .volume {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .tree-item .actions { display: flex; gap: 8px; }
+    .tree-item .actions button {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .tree-item .actions .edit { background: var(--secondary); color: white; }
+    .tree-item .actions .delete { background: var(--error); color: white; }
+    #map {
+      height: 400px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 2px solid var(--border);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--bg);
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .stat-card .icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 8px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+    }
+    .stat-card .value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary);
+      font-family: 'Space Mono', monospace;
+    }
+    .stat-card .label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+    .index-card {
+      background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg) 100%);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .index-card .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .index-card .name { font-weight: 600; font-size: 15px; }
+    .index-card .value {
+      font-family: 'Space Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .index-card .desc { font-size: 12px; color: var(--text-secondary); }
+    .index-card .bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .index-card .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--primary-light));
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+    .data-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .action-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      transition: all 0.3s;
+    }
+    .action-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .action-card i { font-size: 32px; color: var(--primary); margin-bottom: 10px; }
+    .action-card .title { font-weight: 600; font-size: 14px; }
+    .action-card .desc { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .user-list { margin-top: 16px; }
+    .user-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .user-item .avatar {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+    }
+    .user-item .info { flex: 1; }
+    .user-item .name { font-weight: 600; font-size: 14px; }
+    .user-item .role { font-size: 12px; color: var(--text-secondary); }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: modalIn 0.3s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-secondary);
+    }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+    .empty-state h3 { font-size: 16px; margin-bottom: 8px; color: var(--text); }
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 14px;
+      z-index: 300;
+      transition: transform 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    .summary-table th, .summary-table td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-table th {
+      background: var(--bg);
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .summary-table td { font-family: 'Space Mono', monospace; font-size: 12px; }
+    .species-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .species-bar .name { width: 100px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .species-bar .bar-container { flex: 1; height: 20px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .species-bar .bar-fill { height: 100%; background: var(--primary); display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
+    .species-bar .count { font-size: 11px; font-weight: 600; color: white; }
+    .hidden-input { display: none; }
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-row select {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <div class="header-content">
+        <div class="logo">
+          <i class="fas fa-tree"></i>
+          <div>
+            <h1>ForestEC</h1>
+            <span>Inventario Forestal Ecuador</span>
+          </div>
+        </div>
+        <div class="user-badge" onclick="showUserModal()">
+          <i class="fas fa-user-circle"></i>
+          <span id="currentUserName">Usuario</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="nav-tabs">
+      <div class="nav-tab active" data-section="registro">
+        <i class="fas fa-plus-circle"></i>
+        Registro
+      </div>
+      <div class="nav-tab" data-section="datos">
+        <i class="fas fa-database"></i>
+        Datos
+      </div>
+      <div class="nav-tab" data-section="mapa">
+        <i class="fas fa-map-marked-alt"></i>
+        Mapa
+      </div>
+      <div class="nav-tab" data-section="indices">
+        <i class="fas fa-chart-pie"></i>
+        Índices
+      </div>
+      <div class="nav-tab" data-section="sync">
+        <i class="fas fa-sync-alt"></i>
+        Sync
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <!-- REGISTRO SECTION -->
+      <section id="registro" class="section active">
+        <div class="card">
+          <div class="card-title"><i class="fas fa-map-marker-alt"></i> Ubicación GPS</div>
+          <div class="gps-display">
+            <div class="gps-status">
+              <div class="pulse" id="gpsPulse"></div>
+              <span id="gpsStatusText">Obteniendo ubicación...</span>
+            </div>
+            <div class="coords">
+              <div class="coord-item">
+                <div class="coord-label">Latitud</div>
+                <div class="coord-value" id="latValue">--</div>
+              </div>
+              <div class="coord-item">
+                <div class="coord-label">Longitud</div>
+                <div class="coord-value" id="lonValue">--</div>
+              </div>
+              <div class="coord-item">
+                <div class="coord-label">Altitud (m)</div>
+                <div class="coord-value" id="altValue">--</div>
+              </div>
+              <div class="coord-item">
+                <div class="coord-label">Precisión (m)</div>
+                <div class="coord-value" id="accValue">--</div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-secondary" onclick="updateGPS()">
+            <i class="fas fa-crosshairs"></i> Actualizar GPS
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-layer-group"></i> Sitio de Muestreo</div>
+          <div class="site-selector" id="siteSelector"></div>
+          <button class="btn btn-secondary btn-sm" onclick="showNewSiteModal()">
+            <i class="fas fa-plus"></i> Nuevo Sitio
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-seedling"></i> Datos del Árbol</div>
+          <div class="form-group">
+            <label>Especie</label>
+            <input type="text" id="treeSpecies" placeholder="Ej: Cedrela odorata" list="speciesList">
+            <datalist id="speciesList"></datalist>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Altura (m)</label>
+              <input type="number" id="treeHeight" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label>Área Basal (m²)</label>
+              <input type="number" id="treeBasalArea" placeholder="0.0000" step="0.0001" min="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>DAP (cm) <small style="color:var(--text-secondary)">(opcional)</small></label>
+              <input type="number" id="treeDAP" placeholder="0.0" step="0.1" min="0" onchange="calculateBasalFromDAP()">
+            </div>
+            <div class="form-group">
+              <label>Factor de Forma</label>
+              <input type="number" id="formFactor" value="0.7" step="0.01" min="0" max="1">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Volumen Calculado (m³)</label>
+            <input type="text" id="treeVolume" readonly placeholder="Se calculará automáticamente" style="background: var(--bg); font-family: 'Space Mono', monospace; color: var(--primary); font-weight: 600;">
+          </div>
+          <div class="form-group">
+            <label>Observaciones</label>
+            <textarea id="treeNotes" rows="2" placeholder="Notas adicionales..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="saveTree()">
+            <i class="fas fa-save"></i> Guardar Árbol
+          </button>
+        </div>
+      </section>
+
+      <!-- DATOS SECTION -->
+      <section id="datos" class="section">
+        <div class="card">
+          <div class="card-title"><i class="fas fa-filter"></i> Filtros</div>
+          <div class="filter-row">
+            <select id="filterSite" onchange="renderTreeList()">
+              <option value="">Todos los sitios</option>
+            </select>
+            <select id="filterSpecies" onchange="renderTreeList()">
+              <option value="">Todas las especies</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="icon"><i class="fas fa-tree"></i></div>
+            <div class="value" id="statTotalTrees">0</div>
+            <div class="label">Árboles</div>
+          </div>
+          <div class="stat-card">
+            <div class="icon"><i class="fas fa-dna"></i></div>
+            <div class="value" id="statTotalSpecies">0</div>
+            <div class="label">Especies</div>
+          </div>
+          <div class="stat-card">
+            <div class="icon"><i class="fas fa-cubes"></i></div>
+            <div class="value" id="statTotalVolume">0</div>
+            <div class="label">Vol. Total (m³)</div>
+          </div>
+          <div class="stat-card">
+            <div class="icon"><i class="fas fa-map-pin"></i></div>
+            <div class="value" id="statTotalSites">0</div>
+            <div class="label">Sitios</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-list"></i> Registros <span id="treeCount" style="font-weight:400;color:var(--text-secondary);font-size:13px;margin-left:auto;"></span></div>
+          <div class="tree-list" id="treeList"></div>
+        </div>
+      </section>
+
+      <!-- MAPA SECTION -->
+      <section id="mapa" class="section">
+        <div class="card">
+          <div class="card-title"><i class="fas fa-globe-americas"></i> Mapa de Ubicaciones</div>
+          <div class="filter-row">
+            <select id="mapFilterSite" onchange="updateMap()">
+              <option value="">Todos los sitios</option>
+            </select>
+          </div>
+          <div id="map"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-chart-bar"></i> Distribución por Especie</div>
+          <div id="speciesChart"></div>
+        </div>
+      </section>
+
+      <!-- INDICES SECTION -->
+      <section id="indices" class="section">
+        <div class="card">
+          <div class="card-title"><i class="fas fa-calculator"></i> Seleccionar Sitio</div>
+          <div class="filter-row">
+            <select id="indexSite" onchange="calculateIndices()">
+              <option value="">Todos los sitios</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="icon"><i class="fas fa-hashtag"></i></div>
+            <div class="value" id="indexN">0</div>
+            <div class="label">N (Individuos)</div>
+          </div>
+          <div class="stat-card">
+            <div class="icon"><i class="fas fa-leaf"></i></div>
+            <div class="value" id="indexS">0</div>
+            <div class="label">S (Especies)</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-chart-line"></i> Índices de Biodiversidad</div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">Índice de Shannon-Wiener (H')</span>
+              <span class="value" id="shannonValue">--</span>
+            </div>
+            <div class="desc">Mide la diversidad de especies. Valores típicos: 1.5 - 3.5</div>
+            <div class="bar"><div class="bar-fill" id="shannonBar" style="width: 0%"></div></div>
+          </div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">Índice de Simpson (D)</span>
+              <span class="value" id="simpsonValue">--</span>
+            </div>
+            <div class="desc">Probabilidad de que dos individuos sean de la misma especie</div>
+            <div class="bar"><div class="bar-fill" id="simpsonBar" style="width: 0%"></div></div>
+          </div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">Inverso de Simpson (1/D)</span>
+              <span class="value" id="simpsonInvValue">--</span>
+            </div>
+            <div class="desc">Número efectivo de especies</div>
+            <div class="bar"><div class="bar-fill" id="simpsonInvBar" style="width: 0%"></div></div>
+          </div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">Índice de Margalef (DMg)</span>
+              <span class="value" id="margalefValue">--</span>
+            </div>
+            <div class="desc">Riqueza de especies. Valores &lt;2 baja, 2-5 media, &gt;5 alta</div>
+            <div class="bar"><div class="bar-fill" id="margalefBar" style="width: 0%"></div></div>
+          </div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">Equitatividad de Pielou (J)</span>
+              <span class="value" id="pielouValue">--</span>
+            </div>
+            <div class="desc">Uniformidad en la distribución. Valor entre 0 y 1</div>
+            <div class="bar"><div class="bar-fill" id="pielouBar" style="width: 0%"></div></div>
+          </div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">Índice de Berger-Parker (d)</span>
+              <span class="value" id="bergerValue">--</span>
+            </div>
+            <div class="desc">Dominancia de la especie más abundante</div>
+            <div class="bar"><div class="bar-fill" id="bergerBar" style="width: 0%"></div></div>
+          </div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">IVIE (Índice Valor Importancia Ecológica)</span>
+              <span class="value" id="ivieValue">--</span>
+            </div>
+            <div class="desc">Importancia relativa de cada especie (0-300%)</div>
+            <div class="bar"><div class="bar-fill" id="ivieBar" style="width: 0%"></div></div>
+          </div>
+
+          <div class="index-card">
+            <div class="header">
+              <span class="name">Índice de Menhinick (DMn)</span>
+              <span class="value" id="menhinickValue">--</span>
+            </div>
+            <div class="desc">Riqueza de especies proporcional a la raíz de N</div>
+            <div class="bar"><div class="bar-fill" id="menhinickBar" style="width: 0%"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-table"></i> Resumen por Especie</div>
+          <div style="overflow-x: auto;">
+            <table class="summary-table" id="speciesSummaryTable">
+              <thead>
+                <tr>
+                  <th>Especie</th>
+                  <th>n</th>
+                  <th>pi</th>
+                  <th>ln(pi)</th>
+                  <th>pi·ln(pi)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SYNC SECTION -->
+      <section id="sync" class="section">
+        <div class="card">
+          <div class="card-title"><i class="fas fa-users"></i> Usuarios</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nombre de Usuario</label>
+              <input type="text" id="newUserName" placeholder="Nombre">
+            </div>
+            <div class="form-group">
+              <label>Rol</label>
+              <select id="newUserRole">
+                <option value="field">Técnico de Campo</option>
+                <option value="supervisor">Supervisor</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addUser()">
+            <i class="fas fa-user-plus"></i> Agregar Usuario
+          </button>
+          <div class="user-list" id="userList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-cloud"></i> Gestión de Datos</div>
+          <div class="data-actions">
+            <div class="action-card" onclick="exportData()">
+              <i class="fas fa-download"></i>
+              <div class="title">Exportar Datos</div>
+              <div class="desc">Descargar JSON/CSV</div>
+            </div>
+            <div class="action-card" onclick="document.getElementById('importInput').click()">
+              <i class="fas fa-upload"></i>
+              <div class="title">Importar Datos</div>
+              <div class="desc">Cargar desde archivo</div>
+            </div>
+            <div class="action-card" onclick="exportCSV()">
+              <i class="fas fa-file-csv"></i>
+              <div class="title">Exportar CSV</div>
+              <div class="desc">Formato Excel</div>
+            </div>
+            <div class="action-card" onclick="exportFullMatrix()">
+              <i class="fas fa-table"></i>
+              <div class="title">Matriz Completa</div>
+              <div class="desc">Datos + Índices</div>
+            </div>
+            <div class="action-card" onclick="showConfirmDialog('¿Eliminar todos los datos?', clearAllData)">
+              <i class="fas fa-trash-alt"></i>
+              <div class="title">Limpiar Datos</div>
+              <div class="desc">Eliminar todo</div>
+            </div>
+          </div>
+          <input type="file" id="importInput" class="hidden-input" accept=".json,.csv" onchange="importData(event)">
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="fas fa-info-circle"></i> Información</div>
+          <p style="font-size:13px;color:var(--text-secondary);line-height:1.6;">
+            <strong>ForestEC</strong> es una aplicación para inventario forestal y cálculo de índices de biodiversidad, diseñada para trabajo de campo en Ecuador.
+          </p>
+          <br>
+          <p style="font-size:12px;color:var(--text-secondary);">
+            <i class="fas fa-code"></i> Versión 2.0 |
+            <i class="fas fa-leaf"></i> Factor de forma: 0.7 (configurable) |
+            <i class="fas fa-map"></i> UTM WGS84 (Zonas 17S/18S)
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <i class="fas fa-check-circle"></i>
+    <span id="toastMessage">Mensaje</span>
+  </div>
+
+  <!-- User Modal -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal">
+      <div class="modal-title"><i class="fas fa-user-circle"></i> Cambiar Usuario</div>
+      <div class="form-group">
+        <label>Seleccionar Usuario</label>
+        <select id="selectUser" onchange="switchUser()"></select>
+      </div>
+      <button class="btn btn-secondary" onclick="closeModal('userModal')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- New Site Modal -->
+  <div class="modal-overlay" id="siteModal">
+    <div class="modal">
+      <div class="modal-title"><i class="fas fa-map-marker-alt"></i> Nuevo Sitio</div>
+      <div class="form-group">
+        <label>Nombre del Sitio</label>
+        <input type="text" id="newSiteName" placeholder="Ej: Parcela A1">
+      </div>
+      <div class="form-group">
+        <label>Descripción (opcional)</label>
+        <textarea id="newSiteDesc" rows="2" placeholder="Descripción del sitio..."></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="closeModal('siteModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveSite()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal-overlay" id="exportModal">
+    <div class="modal">
+      <div class="modal-title"><i class="fas fa-download"></i> Exportar Datos</div>
+      <div class="form-group">
+        <label>Formato</label>
+        <select id="exportFormat">
+          <option value="json">JSON (completo)</option>
+          <option value="csv">CSV (árboles)</option>
+        </select>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="closeModal('exportModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="doExport()">Descargar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+      <div class="modal-title"><i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i> Confirmar</div>
+      <p id="confirmMessage" style="margin-bottom:20px;color:var(--text-secondary);"></p>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="closeModal('confirmModal')">Cancelar</button>
+        <button class="btn btn-danger" id="confirmBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Tree Modal -->
+  <div class="modal-overlay" id="editTreeModal">
+    <div class="modal">
+      <div class="modal-title"><i class="fas fa-edit"></i> Editar Árbol</div>
+      <input type="hidden" id="editTreeId">
+      <div class="form-group">
+        <label>Especie</label>
+        <input type="text" id="editTreeSpecies">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Altura (m)</label>
+          <input type="number" id="editTreeHeight" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>Área Basal (m²)</label>
+          <input type="number" id="editTreeBasalArea" step="0.0001">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Observaciones</label>
+        <textarea id="editTreeNotes" rows="2"></textarea>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="closeModal('editTreeModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="updateTree()">Actualizar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dark mode detection
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.classList.add('dark');
+    }
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+      document.documentElement.classList.toggle('dark', event.matches);
+    });
+
+    // Data storage
+    let appData = {
+      users: [{ id: '1', name: 'Usuario Principal', role: 'admin' }],
+      currentUser: '1',
+      sites: [],
+      trees: [],
+      currentSite: null
+    };
+
+    // GPS state
+    let currentPosition = { lat: null, lon: null, alt: null, acc: null };
+    let map = null;
+    let markers = [];
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      initTabs();
+      updateGPS();
+      renderSites();
+      renderTreeList();
+      renderUsers();
+      updateStats();
+      updateCurrentUserDisplay();
+      calculateVolumeOnInput();
+    });
+
+    // Tab navigation
+    function initTabs() {
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const section = tab.dataset.section;
+          document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById(section).classList.add('active');
+
+          if (section === 'mapa') {
+            setTimeout(initMap, 100);
+          }
+          if (section === 'indices') {
+            updateIndexSiteFilter();
+            calculateIndices();
+          }
+          if (section === 'datos') {
+            updateFilters();
+          }
+        });
+      });
+    }
+
+    // GPS Functions
+    function updateGPS() {
+      const pulse = document.getElementById('gpsPulse');
+      const statusText = document.getElementById('gpsStatusText');
+
+      pulse.style.background = '#f59e0b';
+      statusText.textContent = 'Obteniendo ubicación...';
+
+      if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            currentPosition = {
+              lat: position.coords.latitude,
+              lon: position.coords.longitude,
+              alt: position.coords.altitude || 0,
+              acc: position.coords.accuracy
+            };
+            document.getElementById('latValue').textContent = currentPosition.lat.toFixed(6);
+            document.getElementById('lonValue').textContent = currentPosition.lon.toFixed(6);
+            document.getElementById('altValue').textContent = (currentPosition.alt || 0).toFixed(1);
+            document.getElementById('accValue').textContent = currentPosition.acc.toFixed(1);
+            pulse.style.background = '#22c55e';
+            statusText.textContent = 'GPS activo';
+          },
+          (error) => {
+            pulse.style.background = '#ef4444';
+            statusText.textContent = 'Error: ' + getGPSError(error);
+            // Set default position in Ecuador
+            currentPosition = { lat: -1.8312, lon: -78.1834, alt: 2800, acc: 100 };
+            document.getElementById('latValue').textContent = currentPosition.lat.toFixed(6);
+            document.getElementById('lonValue').textContent = currentPosition.lon.toFixed(6);
+            document.getElementById('altValue').textContent = currentPosition.alt.toFixed(1);
+            document.getElementById('accValue').textContent = '~' + currentPosition.acc;
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      } else {
+        pulse.style.background = '#ef4444';
+        statusText.textContent = 'GPS no disponible';
+      }
+    }
+
+    function getGPSError(error) {
+      switch(error.code) {
+        case 1: return 'Permiso denegado';
+        case 2: return 'No disponible';
+        case 3: return 'Tiempo agotado';
+        default: return 'Error desconocido';
+      }
+    }
+
+    // Site Functions
+    function renderSites() {
+      const container = document.getElementById('siteSelector');
+      container.innerHTML = appData.sites.map(site => `
+        <div class="site-chip ${appData.currentSite === site.id ? 'active' : ''}" onclick="selectSite('${site.id}')">
+          <i class="fas fa-map-pin"></i> ${site.name}
+          <span class="delete" onclick="event.stopPropagation(); deleteSite('${site.id}')">×</span>
+        </div>
+      `).join('');
+
+      updateMapSiteFilter();
+      updateFilters();
+    }
+
+    function selectSite(id) {
+      appData.currentSite = id;
+      saveData();
+      renderSites();
+    }
+
+    function showNewSiteModal() {
+      document.getElementById('newSiteName').value = '';
+      document.getElementById('newSiteDesc').value = '';
+      document.getElementById('siteModal').classList.add('active');
+    }
+
+    function saveSite() {
+      const name = document.getElementById('newSiteName').value.trim();
+      const desc = document.getElementById('newSiteDesc').value.trim();
+
+      if (!name) {
+        showToast('Ingrese un nombre para el sitio', 'error');
+        return;
+      }
+
+      const site = {
+        id: Date.now().toString(),
+        name: name,
+        description: desc,
+        createdAt: new Date().toISOString(),
+        createdBy: appData.currentUser
+      };
+
+      appData.sites.push(site);
+      appData.currentSite = site.id;
+      saveData();
+      renderSites();
+      closeModal('siteModal');
+      showToast('Sitio creado correctamente');
+    }
+
+    function deleteSite(id) {
+      showConfirmDialog('¿Eliminar este sitio y todos sus árboles?', () => {
+        appData.sites = appData.sites.filter(s => s.id !== id);
+        appData.trees = appData.trees.filter(t => t.siteId !== id);
+        if (appData.currentSite === id) appData.currentSite = null;
+        saveData();
+        renderSites();
+        renderTreeList();
+        updateStats();
+        showToast('Sitio eliminado');
+      });
+    }
+
+    // Tree Functions
+    function calculateVolumeOnInput() {
+      const heightInput = document.getElementById('treeHeight');
+      const basalInput = document.getElementById('treeBasalArea');
+      const formInput = document.getElementById('formFactor');
+
+      [heightInput, basalInput, formInput].forEach(input => {
+        input.addEventListener('input', calculateVolume);
+      });
+    }
+
+    function calculateBasalFromDAP() {
+      const dap = parseFloat(document.getElementById('treeDAP').value);
+      if (dap > 0) {
+        const radius = (dap / 100) / 2;
+        const basalArea = Math.PI * radius * radius;
+        document.getElementById('treeBasalArea').value = basalArea.toFixed(4);
+        calculateVolume();
+      }
+    }
+
+    function calculateVolume() {
+      const height = parseFloat(document.getElementById('treeHeight').value) || 0;
+      const basalArea = parseFloat(document.getElementById('treeBasalArea').value) || 0;
+      const formFactor = parseFloat(document.getElementById('formFactor').value) || 0.7;
+
+      if (height > 0 && basalArea > 0) {
+        const volume = basalArea * height * formFactor;
+        document.getElementById('treeVolume').value = volume.toFixed(4) + ' m³';
+      } else {
+        document.getElementById('treeVolume').value = '';
+      }
+    }
+
+    function saveTree() {
+      if (!appData.currentSite) {
+        showToast('Seleccione o cree un sitio primero', 'error');
+        return;
+      }
+
+      const species = document.getElementById('treeSpecies').value.trim();
+      const height = parseFloat(document.getElementById('treeHeight').value);
+      const basalArea = parseFloat(document.getElementById('treeBasalArea').value);
+      const formFactor = parseFloat(document.getElementById('formFactor').value) || 0.7;
+      const notes = document.getElementById('treeNotes').value.trim();
+      const dap = parseFloat(document.getElementById('treeDAP').value) || 0;
+
+      if (!species) {
+        showToast('Ingrese la especie', 'error');
+        return;
+      }
+      if (!height || height <= 0) {
+        showToast('Ingrese una altura válida', 'error');
+        return;
+      }
+      if (!basalArea || basalArea <= 0) {
+        showToast('Ingrese un área basal válida', 'error');
+        return;
+      }
+
+      const volume = basalArea * height * formFactor;
+
+      const tree = {
+        id: Date.now().toString(),
+        siteId: appData.currentSite,
+        species: species,
+        height: height,
+        basalArea: basalArea,
+        formFactor: formFactor,
+        volume: volume,
+        lat: currentPosition.lat,
+        lon: currentPosition.lon,
+        alt: currentPosition.alt,
+        notes: notes,
+        createdAt: new Date().toISOString(),
+        createdBy: appData.currentUser
+      };
+
+      if (dap > 0) {
+        tree.dap = dap;
+      }
+
+      appData.trees.push(tree);
+      saveData();
+
+      // Clear form
+      document.getElementById('treeSpecies').value = '';
+      document.getElementById('treeHeight').value = '';
+      document.getElementById('treeBasalArea').value = '';
+      document.getElementById('treeDAP').value = '';
+      document.getElementById('treeVolume').value = '';
+      document.getElementById('treeNotes').value = '';
+
+      updateStats();
+      updateSpeciesList();
+      showToast('Árbol registrado correctamente');
+    }
+
+    function renderTreeList() {
+      const filterSite = document.getElementById('filterSite').value;
+      const filterSpecies = document.getElementById('filterSpecies').value;
+
+      let filtered = appData.trees;
+      if (filterSite) filtered = filtered.filter(t => t.siteId === filterSite);
+      if (filterSpecies) filtered = filtered.filter(t => t.species === filterSpecies);
+
+      const container = document.getElementById('treeList');
+      document.getElementById('treeCount').textContent = `(${filtered.length} registros)`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <i class="fas fa-tree"></i>
+            <h3>Sin registros</h3>
+            <p>No hay árboles registrados</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.slice().reverse().map(tree => {
+        const site = appData.sites.find(s => s.id === tree.siteId);
+        return `
+          <div class="tree-item">
+            <div class="info">
+              <div class="species">${tree.species}</div>
+              <div class="meta">
+                <i class="fas fa-ruler-vertical"></i> ${tree.height}m |
+                <i class="fas fa-circle"></i> ${tree.basalArea.toFixed(4)}m² |
+                ${site ? site.name : 'Sin sitio'}
+              </div>
+            </div>
+            <div class="volume">${tree.volume.toFixed(3)} m³</div>
+            <div class="actions">
+              <button class="edit" onclick="editTree('${tree.id}')"><i class="fas fa-pen"></i></button>
+              <button class="delete" onclick="deleteTree('${tree.id}')"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function editTree(id) {
+      const tree = appData.trees.find(t => t.id === id);
+      if (!tree) return;
+
+      document.getElementById('editTreeId').value = id;
+      document.getElementById('editTreeSpecies').value = tree.species;
+      document.getElementById('editTreeHeight').value = tree.height;
+      document.getElementById('editTreeBasalArea').value = tree.basalArea;
+      document.getElementById('editTreeNotes').value = tree.notes || '';
+      document.getElementById('editTreeModal').classList.add('active');
+    }
+
+    function updateTree() {
+      const id = document.getElementById('editTreeId').value;
+      const tree = appData.trees.find(t => t.id === id);
+      if (!tree) return;
+
+      tree.species = document.getElementById('editTreeSpecies').value.trim();
+      tree.height = parseFloat(document.getElementById('editTreeHeight').value);
+      tree.basalArea = parseFloat(document.getElementById('editTreeBasalArea').value);
+      tree.notes = document.getElementById('editTreeNotes').value.trim();
+      tree.volume = tree.basalArea * tree.height * tree.formFactor;
+
+      saveData();
+      renderTreeList();
+      updateStats();
+      closeModal('editTreeModal');
+      showToast('Árbol actualizado');
+    }
+
+    function deleteTree(id) {
+      showConfirmDialog('¿Eliminar este registro?', () => {
+        appData.trees = appData.trees.filter(t => t.id !== id);
+        saveData();
+        renderTreeList();
+        updateStats();
+        showToast('Registro eliminado');
+      });
+    }
+
+    function updateStats() {
+      const trees = appData.trees;
+      const species = [...new Set(trees.map(t => t.species))];
+      const totalVolume = trees.reduce((sum, t) => sum + t.volume, 0);
+
+      document.getElementById('statTotalTrees').textContent = trees.length;
+      document.getElementById('statTotalSpecies').textContent = species.length;
+      document.getElementById('statTotalVolume').textContent = totalVolume.toFixed(2);
+      document.getElementById('statTotalSites').textContent = appData.sites.length;
+    }
+
+    function updateFilters() {
+      const siteFilter = document.getElementById('filterSite');
+      const speciesFilter = document.getElementById('filterSpecies');
+
+      const currentSiteValue = siteFilter.value;
+      const currentSpeciesValue = speciesFilter.value;
+
+      siteFilter.innerHTML = '<option value="">Todos los sitios</option>' +
+        appData.sites.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      const species = [...new Set(appData.trees.map(t => t.species))].sort();
+      speciesFilter.innerHTML = '<option value="">Todas las especies</option>' +
+        species.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      siteFilter.value = currentSiteValue;
+      speciesFilter.value = currentSpeciesValue;
+    }
+
+    function updateSpeciesList() {
+      const species = [...new Set(appData.trees.map(t => t.species))];
+      const datalist = document.getElementById('speciesList');
+      datalist.innerHTML = species.map(s => `<option value="${s}">`).join('');
+    }
+
+    // Map Functions
+    function initMap() {
+      if (map) {
+        map.invalidateSize();
+        updateMap();
+        return;
+      }
+
+      // Default center: Ecuador
+      const defaultCenter = [-1.8312, -78.1834];
+      map = L.map('map').setView(defaultCenter, 7);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      updateMap();
+    }
+
+    function updateMapSiteFilter() {
+      const select = document.getElementById('mapFilterSite');
+      select.innerHTML = '<option value="">Todos los sitios</option>' +
+        appData.sites.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    }
+
+    function updateMap() {
+      if (!map) return;
+
+      // Clear existing markers
+      markers.forEach(m => map.removeLayer(m));
+      markers = [];
+
+      const filterSite = document.getElementById('mapFilterSite').value;
+      let trees = appData.trees.filter(t => t.lat && t.lon);
+      if (filterSite) trees = trees.filter(t => t.siteId === filterSite);
+
+      if (trees.length === 0) return;
+
+      const bounds = [];
+      const siteColors = {};
+      const colors = ['#0d9488', '#f59e0b', '#8b5cf6', '#ef4444', '#22c55e', '#3b82f6', '#ec4899', '#84cc16'];
+
+      appData.sites.forEach((site, i) => {
+        siteColors[site.id] = colors[i % colors.length];
+      });
+
+      trees.forEach(tree => {
+        const site = appData.sites.find(s => s.id === tree.siteId);
+        const color = siteColors[tree.siteId] || '#0d9488';
+
+        const icon = L.divIcon({
+          html: `<div style="background:${color};width:24px;height:24px;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;color:white;font-size:10px;"><i class="fas fa-tree"></i></div>`,
+          className: '',
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+
+        const marker = L.marker([tree.lat, tree.lon], { icon })
+          .bindPopup(`
+            <strong>${tree.species}</strong><br>
+            Sitio: ${site ? site.name : 'N/A'}<br>
+            Altura: ${tree.height}m<br>
+            Vol: ${tree.volume.toFixed(3)} m³
+          `)
+          .addTo(map);
+
+        markers.push(marker);
+        bounds.push([tree.lat, tree.lon]);
+      });
+
+      if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [30, 30] });
+      }
+
+      updateSpeciesChart(trees);
+    }
+
+    function updateSpeciesChart(trees) {
+      const speciesCount = {};
+      trees.forEach(t => {
+        speciesCount[t.species] = (speciesCount[t.species] || 0) + 1;
+      });
+
+      const sorted = Object.entries(speciesCount).sort((a, b) => b[1] - a[1]);
+      const max = sorted[0] ? sorted[0][1] : 1;
+
+      const container = document.getElementById('speciesChart');
+      container.innerHTML = sorted.slice(0, 10).map(([species, count]) => `
+        <div class="species-bar">
+          <div class="name" title="${species}">${species}</div>
+          <div class="bar-container">
+            <div class="bar-fill" style="width: ${(count / max) * 100}%">
+              <span class="count">${count}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Biodiversity Indices
+    function updateIndexSiteFilter() {
+      const select = document.getElementById('indexSite');
+      select.innerHTML = '<option value="">Todos los sitios</option>' +
+        appData.sites.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    }
+
+    function calculateIndices() {
+      const filterSite = document.getElementById('indexSite').value;
+      let trees = appData.trees;
+      if (filterSite) trees = trees.filter(t => t.siteId === filterSite);
+
+      const N = trees.length; // Total individuals
+      const speciesCount = {};
+      trees.forEach(t => {
+        speciesCount[t.species] = (speciesCount[t.species] || 0) + 1;
+      });
+      const S = Object.keys(speciesCount).length; // Number of species
+
+      document.getElementById('indexN').textContent = N;
+      document.getElementById('indexS').textContent = S;
+
+      if (N === 0 || S === 0) {
+        setIndexValue('shannon', '--', 0);
+        setIndexValue('simpson', '--', 0);
+        setIndexValue('simpsonInv', '--', 0);
+        setIndexValue('margalef', '--', 0);
+        setIndexValue('pielou', '--', 0);
+        setIndexValue('berger', '--', 0);
+        setIndexValue('ivie', '--', 0);
+        setIndexValue('menhinick', '--', 0);
+        document.querySelector('#speciesSummaryTable tbody').innerHTML = '';
+        return;
+      }
+
+      // Calculate proportions and indices
+      let shannon = 0;
+      let simpsonSum = 0;
+      let maxN = 0;
+      const tableData = [];
+
+      Object.entries(speciesCount).forEach(([species, ni]) => {
+        const pi = ni / N;
+        const lnPi = Math.log(pi);
+        const piLnPi = pi * lnPi;
+
+        shannon -= piLnPi;
+        simpsonSum += ni * (ni - 1);
+        if (ni > maxN) maxN = ni;
+
+        tableData.push({
+          species,
+          n: ni,
+          pi: pi.toFixed(4),
+          lnPi: lnPi.toFixed(4),
+          piLnPi: piLnPi.toFixed(4)
+        });
+      });
+
+      // Simpson's Index (D)
+      const simpson = N > 1 ? simpsonSum / (N * (N - 1)) : 0;
+
+      // Inverse Simpson (1/D)
+      const simpsonInv = simpson > 0 ? 1 / simpson : 0;
+
+      // Margalef Index
+      const margalef = N > 1 ? (S - 1) / Math.log(N) : 0;
+
+      // Pielou's Evenness (J)
+      const maxShannon = Math.log(S);
+      const pielou = maxShannon > 0 ? shannon / maxShannon : 0;
+
+      // Berger-Parker Index
+      const berger = N > 0 ? maxN / N : 0;
+
+      // Menhinick Index
+      const menhinick = N > 0 ? S / Math.sqrt(N) : 0;
+
+      // IVIE Calculation for each species (Frequency + Density + Dominance)
+      const ivieData = [];
+      Object.entries(speciesCount).forEach(([species, ni]) => {
+        // Frequency (Fr) - assuming all species are present in all plots (simplified)
+        const frequency = 100; // Simplified for single plot
+        
+        // Density (De) - individuals per hectare (assuming 0.1ha plot)
+        const density = (ni / 0.1) * 100; // individuals per hectare
+        
+        // Dominance (Do) - basal area per hectare
+        const speciesTrees = trees.filter(t => t.species === species);
+        const totalBasalArea = speciesTrees.reduce((sum, t) => sum + t.basalArea, 0);
+        const dominance = (totalBasalArea / 0.1) * 100; // m² per hectare
+        
+        // IVIE = (Fr% + De% + Do%) / 3
+        const ivieValue = (frequency + density + dominance) / 3;
+        
+        ivieData.push({ species, ivie: ivieValue, density, dominance });
+      });
+
+      // Calculate average IVIE for display
+      const avgIVIE = ivieData.length > 0 ? 
+        ivieData.reduce((sum, item) => sum + item.ivie, 0) / ivieData.length : 0;
+
+      // Update UI
+      setIndexValue('shannon', shannon.toFixed(4), Math.min(shannon / 4 * 100, 100));
+      setIndexValue('simpson', simpson.toFixed(4), simpson * 100);
+      setIndexValue('simpsonInv', simpsonInv.toFixed(2), Math.min(simpsonInv / S * 100, 100));
+      setIndexValue('margalef', margalef.toFixed(4), Math.min(margalef / 5 * 100, 100));
+      setIndexValue('pielou', pielou.toFixed(4), pielou * 100);
+      setIndexValue('berger', berger.toFixed(4), berger * 100);
+      setIndexValue('ivie', avgIVIE.toFixed(1) + '%', Math.min(avgIVIE / 3, 100));
+      setIndexValue('menhinick', menhinick.toFixed(4), Math.min(menhinick / 3 * 100, 100));
+
+      // Update summary table
+      const tbody = document.querySelector('#speciesSummaryTable tbody');
+      tbody.innerHTML = tableData.sort((a, b) => b.n - a.n).map(row => `
+        <tr>
+          <td>${row.species}</td>
+          <td>${row.n}</td>
+          <td>${row.pi}</td>
+          <td>${row.lnPi}</td>
+          <td>${row.piLnPi}</td>
+        </tr>
+      `).join('');
+    }
+
+    function setIndexValue(name, value, barPercent) {
+      document.getElementById(name + 'Value').textContent = value;
+      document.getElementById(name + 'Bar').style.width = barPercent + '%';
+    }
+
+    // UTM Conversion Functions for Ecuador
+    function latLonToUTM(lat, lon) {
+      if (!lat || !lon) return { easting: 0, northing: 0, zone: '17S' };
+      
+      // Ecuador is mostly in UTM zones 17S and 18S
+      let zone = 17;
+      if (lon < -78) zone = 17;  // West of -78°
+      else if (lon >= -78 && lon < -72) zone = 18;  // -78° to -72°
+      else zone = 19;  // East of -72° (not in Ecuador)
+      
+      // Simplified conversion (for production use a proper library like proj4)
+      const k0 = 0.9996;
+      const a = 6378137; // WGS84 semi-major axis
+      const e2 = 0.00669438; // WGS84 eccentricity squared
+      
+      const latRad = lat * Math.PI / 180;
+      const lonRad = lon * Math.PI / 180;
+      
+      const lon0 = ((zone * 6) - 183) * Math.PI / 180;
+      const N = a / Math.sqrt(1 - e2 * Math.sin(latRad) * Math.sin(latRad));
+      const T = Math.tan(latRad) * Math.tan(latRad);
+      const C = e2 * Math.cos(latRad) * Math.cos(latRad) / (1 - e2);
+      const A = Math.cos(latRad) * (lonRad - lon0);
+      
+      const M = a * ((1 - e2/4 - 3*e2*e2/64 - 5*e2*e2*e2/256) * latRad
+        - (3*e2/8 + 3*e2*e2/32 + 45*e2*e2*e2/1024) * Math.sin(2*latRad)
+        + (15*e2*e2/256 + 45*e2*e2*e2/1024) * Math.sin(4*latRad)
+        - (35*e2*e2*e2/3072) * Math.sin(6*latRad));
+      
+      const x = k0 * N * (A + (1 - T + C) * A*A*A/6
+        + (5 - 18*T + T*T + 72*C - 58*e2) * A*A*A*A*A/120) + 500000;
+      
+      const y = k0 * (M + N * Math.tan(latRad) * (A*A/2
+        + (5 - T + 9*C + 4*C*C) * A*A*A*A/24
+        + (61 - 58*T + T*T + 600*C - 330*e2) * A*A*A*A*A*A/720));
+      
+      // Southern hemisphere adjustment for Ecuador
+      const northing = y < 0 ? y + 10000000 : y;
+      
+      return {
+        easting: x,
+        northing: northing,
+        zone: `${zone}${lat < 0 ? 'S' : 'N'}`
+      };
+    }
+
+    function UTMtoLatLon(easting, northing, zone, hemisphere) {
+      // Simplified inverse conversion
+      const k0 = 0.9996;
+      const a = 6378137;
+      const e1 = (1 - Math.sqrt(1 - 0.00669438)) / (1 + Math.sqrt(1 - 0.00669438));
+      
+      // Remove false easting and northing
+      let x = easting - 500000;
+      let y = hemisphere === 'S' ? northing - 10000000 : northing;
+      
+      const meridian = (parseInt(zone) * 6 - 183) * Math.PI / 180;
+      
+      // Footpoint latitude
+      const M = y / k0;
+      const mu = M / (a * (1 - 0.00669438/4 - 3*0.00669438*0.00669438/64 - 5*0.00669438*0.00669438*0.00669438/256));
+      
+      const fp = mu + (3*e1/2 - 27*e1*e1*e1/32) * Math.sin(2*mu)
+        + (21*e1*e1/16 - 55*e1*e1*e1*e1/32) * Math.sin(4*mu)
+        + (151*e1*e1*e1/96) * Math.sin(6*mu);
+      
+      const C1 = e1 * e1 * Math.cos(fp) * Math.cos(fp);
+      const T1 = Math.tan(fp) * Math.tan(fp);
+      const N1 = a / Math.sqrt(1 - 0.00669438 * Math.sin(fp) * Math.sin(fp));
+      const R1 = a * (1 - 0.00669438) / Math.pow(1 - 0.00669438 * Math.sin(fp) * Math.sin(fp), 1.5);
+      const D = x / (N1 * k0);
+      
+      const lat = fp - (N1 * Math.tan(fp) / R1) * (D*D/2 - (5 + 3*T1 + 10*C1 - 4*C1*C1 - 9*0.00669438) * D*D*D*D/24
+        + (61 + 90*T1 + 298*C1 + 45*T1*T1 - 252*0.00669438 - 3*C1*C1) * D*D*D*D*D*D/720);
+      
+      const lon = meridian + (D - (1 + 2*T1 + C1) * D*D*D/6
+        + (5 - 2*C1 + 28*T1 - 3*C1*C1 + 8*0.00669438 + 24*T1*T1) * D*D*D*D*D/120) / Math.cos(fp);
+      
+      return {
+        lat: lat * 180 / Math.PI,
+        lon: lon * 180 / Math.PI
+      };
+    }
+
+    // User Functions
+    function renderUsers() {
+      const container = document.getElementById('userList');
+      container.innerHTML = appData.users.map(user => `
+        <div class="user-item">
+          <div class="avatar">${user.name.charAt(0).toUpperCase()}</div>
+          <div class="info">
+            <div class="name">${user.name}</div>
+            <div class="role">${getRoleName(user.role)}</div>
+          </div>
+          ${user.id !== '1' ? `<button class="btn btn-sm btn-danger" style="width:auto;padding:8px 12px;" onclick="deleteUser('${user.id}')"><i class="fas fa-times"></i></button>` : ''}
+        </div>
+      `).join('');
+
+      updateUserSelect();
+    }
+
+    function getRoleName(role) {
+      const roles = {
+        field: 'Técnico de Campo',
+        supervisor: 'Supervisor',
+        admin: 'Administrador'
+      };
+      return roles[role] || role;
+    }
+
+    function addUser() {
+      const name = document.getElementById('newUserName').value.trim();
+      const role = document.getElementById('newUserRole').value;
+
+      if (!name) {
+        showToast('Ingrese un nombre', 'error');
+        return;
+      }
+
+      appData.users.push({
+        id: Date.now().toString(),
+        name,
+        role
+      });
+
+      document.getElementById('newUserName').value = '';
+      saveData();
+      renderUsers();
+      showToast('Usuario agregado');
+    }
+
+    function deleteUser(id) {
+      appData.users = appData.users.filter(u => u.id !== id);
+      if (appData.currentUser === id) {
+        appData.currentUser = '1';
+      }
+      saveData();
+      renderUsers();
+      updateCurrentUserDisplay();
+    }
+
+    function showUserModal() {
+      updateUserSelect();
+      document.getElementById('userModal').classList.add('active');
+    }
+
+    function updateUserSelect() {
+      const select = document.getElementById('selectUser');
+      select.innerHTML = appData.users.map(u =>
+        `<option value="${u.id}" ${u.id === appData.currentUser ? 'selected' : ''}>${u.name}</option>`
+      ).join('');
+    }
+
+    function switchUser() {
+      appData.currentUser = document.getElementById('selectUser').value;
+      saveData();
+      updateCurrentUserDisplay();
+      closeModal('userModal');
+      showToast('Usuario cambiado');
+    }
+
+    function updateCurrentUserDisplay() {
+      const user = appData.users.find(u => u.id === appData.currentUser);
+      document.getElementById('currentUserName').textContent = user ? user.name : 'Usuario';
+    }
+
+    // Data Import/Export
+    function exportData() {
+      document.getElementById('exportModal').classList.add('active');
+    }
+
+    function doExport() {
+      const format = document.getElementById('exportFormat').value;
+
+      if (format === 'json') {
+        const dataStr = JSON.stringify(appData, null, 2);
+        downloadFile(dataStr, 'forestec_data.json', 'application/json');
+      } else {
+        exportCSV();
+      }
+
+      closeModal('exportModal');
+    }
+
+    function exportCSV() {
+      // Headers including UTM coordinates
+      const headers = [
+        'ID', 'Sitio', 'Especie', 'Altura_m', 'DAP_cm', 'AreaBasal_m2', 
+        'Volumen_m3', 'Factor_Forma', 'Latitud', 'Longitud', 
+        'UTM_Este', 'UTM_Norte', 'UTM_Zona', 'Altitud_m', 
+        'Fecha', 'Usuario', 'Notas'
+      ];
+      
+      const rows = appData.trees.map(t => {
+        const site = appData.sites.find(s => s.id === t.siteId);
+        const user = appData.users.find(u => u.id === t.createdBy);
+        
+        // Calculate DAP from basal area if not stored
+        const dap = t.dap || (Math.sqrt(t.basalArea / Math.PI) * 2 * 100).toFixed(1);
+        
+        // Convert to UTM (Ecuador is in zone 17S and 18S mostly)
+        const utm = latLonToUTM(t.lat, t.lon);
+        
+        return [
+          t.id,
+          site ? site.name : '',
+          t.species,
+          t.height,
+          dap,
+          t.basalArea,
+          t.volume.toFixed(4),
+          t.formFactor,
+          t.lat ? t.lat.toFixed(6) : '',
+          t.lon ? t.lon.toFixed(6) : '',
+          utm.easting.toFixed(2),
+          utm.northing.toFixed(2),
+          utm.zone,
+          t.alt ? t.alt.toFixed(1) : '',
+          t.createdAt,
+          user ? user.name : '',
+          (t.notes || '').replace(/,/g, ';')
+        ].join(',');
+      });
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      downloadFile(csv, 'forestec_inventario.csv', 'text/csv;charset=utf-8;');
+      showToast('CSV exportado con coordenadas UTM');
+    }
+
+    function exportFullMatrix() {
+      // Create comprehensive matrix with all data
+      const headers = [
+        'Sitio', 'Especie', 'N', 'DAP_prom_cm', 'Altura_prom_m',
+        'AreaBasal_total_m2', 'Volumen_total_m3', 'Frecuencia_%',
+        'Densidad_ind_ha', 'Dominancia_m2_ha', 'IVIE_%',
+        'Latitud_prom', 'Longitud_prom', 'UTM_Zona'
+      ];
+      
+      // Group by site and species
+      const matrixData = [];
+      appData.sites.forEach(site => {
+        const siteTrees = appData.trees.filter(t => t.siteId === site.id);
+        const speciesCount = {};
+        
+        siteTrees.forEach(t => {
+          if (!speciesCount[t.species]) {
+            speciesCount[t.species] = {
+              count: 0,
+              dapSum: 0,
+              heightSum: 0,
+              basalSum: 0,
+              volumeSum: 0,
+              latSum: 0,
+              lonSum: 0
+            };
+          }
+          speciesCount[t.species].count++;
+          speciesCount[t.species].dapSum += (t.dap || Math.sqrt(t.basalArea / Math.PI) * 2 * 100);
+          speciesCount[t.species].heightSum += t.height;
+          speciesCount[t.species].basalSum += t.basalArea;
+          speciesCount[t.species].volumeSum += t.volume;
+          speciesCount[t.species].latSum += t.lat;
+          speciesCount[t.species].lonSum += t.lon;
+        });
+        
+        // Calculate IVIE components for each species
+        Object.entries(speciesCount).forEach(([species, data]) => {
+          const n = data.count;
+          const dapProm = data.dapSum / n;
+          const alturaProm = data.heightSum / n;
+          const areaBasalTotal = data.basalSum;
+          const volumenTotal = data.volumeSum;
+          
+          // Calculate IVIE components (simplified)
+          const frecuencia = 100; // Assuming presence in plot
+          const densidad = (n / 0.1) * 100; // per hectare
+          const dominancia = (areaBasalTotal / 0.1) * 100; // m² per hectare
+          const ivie = (frecuencia + densidad + dominancia) / 3;
+          
+          const latProm = data.latSum / n;
+          const lonProm = data.lonSum / n;
+          const utm = latLonToUTM(latProm, lonProm);
+          
+          matrixData.push([
+            site.name,
+            species,
+            n,
+            dapProm.toFixed(1),
+            alturaProm.toFixed(2),
+            areaBasalTotal.toFixed(4),
+            volumenTotal.toFixed(3),
+            frecuencia.toFixed(1),
+            densidad.toFixed(1),
+            dominancia.toFixed(1),
+            ivie.toFixed(1),
+            latProm.toFixed(6),
+            lonProm.toFixed(6),
+            utm.zone
+          ]);
+        });
+      });
+      
+      const csv = [headers.join(','), ...matrixData.map(row => row.join(','))].join('\n');
+      downloadFile(csv, 'forestec_matriz_completa.csv', 'text/csv;charset=utf-8;');
+      showToast('Matriz completa exportada');
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const content = e.target.result;
+          
+          // Check if it's CSV or JSON
+          if (file.name.endsWith('.csv')) {
+            importCSV(content);
+          } else if (file.name.endsWith('.json')) {
+            const imported = JSON.parse(content);
+            mergeImportedData(imported);
+          } else {
+            showToast('Formato no soportado. Use CSV o JSON', 'error');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Error al importar archivo', 'error');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function importCSV(csvContent) {
+      const lines = csvContent.split('\n');
+      const headers = lines[0].split(',').map(h => h.trim());
+      
+      let importedCount = 0;
+      
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        
+        const values = lines[i].split(',').map(v => v.trim());
+        const row = {};
+        headers.forEach((header, index) => {
+          row[header] = values[index] || '';
+        });
+        
+        // Convert to tree object
+        const tree = {
+          id: row.ID || Date.now().toString() + i,
+          siteId: getOrCreateSiteId(row.Sitio || 'Importado'),
+          species: row.Especie || 'Desconocida',
+          height: parseFloat(row.Altura_m) || 0,
+          basalArea: parseFloat(row.AreaBasal_m2) || 0,
+          formFactor: parseFloat(row.Factor_Forma) || 0.7,
+          volume: parseFloat(row.Volumen_m3) || 0,
+          notes: row.Notas || '',
+          createdAt: row.Fecha || new Date().toISOString(),
+          createdBy: appData.currentUser
+        };
+        
+        // Handle coordinates
+        if (row.UTM_Este && row.UTM_Norte && row.UTM_Zona) {
+          // Convert from UTM to Lat/Lon
+          const zone = row.UTM_Zona.replace(/[^0-9]/g, '');
+          const hemisphere = row.UTM_Zona.includes('S') ? 'S' : 'N';
+          const utmCoords = UTMtoLatLon(
+            parseFloat(row.UTM_Este),
+            parseFloat(row.UTM_Norte),
+            zone,
+            hemisphere
+          );
+          tree.lat = utmCoords.lat;
+          tree.lon = utmCoords.lon;
+        } else if (row.Latitud && row.Longitud) {
+          tree.lat = parseFloat(row.Latitud);
+          tree.lon = parseFloat(row.Longitud);
+        }
+        
+        if (row.Altitud_m) {
+          tree.alt = parseFloat(row.Altitud_m);
+        }
+        
+        // Store DAP if available
+        if (row.DAP_cm) {
+          tree.dap = parseFloat(row.DAP_cm);
+        }
+        
+        // Add to data
+        if (!appData.trees.find(t => t.id === tree.id)) {
+          appData.trees.push(tree);
+          importedCount++;
+        }
+      }
+      
+      saveData();
+      renderSites();
+      renderTreeList();
+      renderUsers();
+      updateStats();
+      showToast(`${importedCount} árboles importados desde CSV`);
+    }
+
+    function getOrCreateSiteId(siteName) {
+      if (!siteName) return null;
+      
+      const existing = appData.sites.find(s => s.name === siteName);
+      if (existing) return existing.id;
+      
+      const newSite = {
+        id: Date.now().toString(),
+        name: siteName,
+        description: 'Importado desde CSV',
+        createdAt: new Date().toISOString(),
+        createdBy: appData.currentUser
+      };
+      
+      appData.sites.push(newSite);
+      return newSite.id;
+    }
+
+    function mergeImportedData(imported) {
+      // Merge sites
+      if (imported.sites) {
+        imported.sites.forEach(site => {
+          if (!appData.sites.find(s => s.id === site.id)) {
+            appData.sites.push(site);
+          }
+        });
+      }
+      
+      // Merge trees
+      let importedCount = 0;
+      if (imported.trees) {
+        imported.trees.forEach(tree => {
+          if (!appData.trees.find(t => t.id === tree.id)) {
+            appData.trees.push(tree);
+            importedCount++;
+          }
+        });
+      }
+      
+      // Merge users
+      if (imported.users) {
+        imported.users.forEach(user => {
+          if (!appData.users.find(u => u.id === user.id)) {
+            appData.users.push(user);
+          }
+        });
+      }
+      
+      saveData();
+      renderSites();
+      renderTreeList();
+      renderUsers();
+      updateStats();
+      showToast(`${importedCount} árboles importados desde JSON`);
+    }
+
+    function clearAllData() {
+      appData = {
+        users: [{ id: '1', name: 'Usuario Principal', role: 'admin' }],
+        currentUser: '1',
+        sites: [],
+        trees: [],
+        currentSite: null
+      };
+      saveData();
+      renderSites();
+      renderTreeList();
+      renderUsers();
+      updateStats();
+      showToast('Datos eliminados');
+    }
+
+    // Storage
+    function saveData() {
+      try {
+        // Using a global variable since localStorage is not available
+        window.__forestecData = JSON.stringify(appData);
+      } catch (e) {
+        console.log('Storage not available');
+      }
+    }
+
+    function loadData() {
+      try {
+        const saved = window.__forestecData;
+        if (saved) {
+          appData = JSON.parse(saved);
+        }
+      } catch (e) {
+        console.log('Could not load data');
+      }
+      updateSpeciesList();
+    }
+
+    // Utility Functions
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = toast.querySelector('i');
+      document.getElementById('toastMessage').textContent = message;
+
+      icon.className = type === 'error' ? 'fas fa-exclamation-circle' : 'fas fa-check-circle';
+      toast.style.background = type === 'error' ? 'var(--error)' : 'var(--text)';
+
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function showConfirmDialog(message, onConfirm) {
+      document.getElementById('confirmMessage').textContent = message;
+      const btn = document.getElementById('confirmBtn');
+      btn.onclick = () => {
+        onConfirm();
+        closeModal('confirmModal');
+      };
+      document.getElementById('confirmModal').classList.add('active');
+    }
+
+    // Close modals on overlay click
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          overlay.classList.remove('active');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
